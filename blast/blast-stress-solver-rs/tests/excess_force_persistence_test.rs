@@ -28,24 +28,45 @@ fn wall(cols: u32, rows: u32) -> ScenarioDesc {
         for c in 0..cols {
             let x = c as f32 * bw + bw * 0.5 - (cols as f32 * bw) * 0.5;
             let y = bh * 0.5 + r as f32 * bh;
-            nodes.push(ScenarioNode { centroid: Vec3::new(x, y, 0.0), mass: if r == 0 { 0.0 } else { vol }, volume: vol });
+            nodes.push(ScenarioNode {
+                centroid: Vec3::new(x, y, 0.0),
+                mass: if r == 0 { 0.0 } else { vol },
+                volume: vol,
+            });
         }
     }
     for r in 0..rows {
         for c in 0..cols - 1 {
             let (n0, n1) = (idx(c, r), idx(c + 1, r));
             let (a, b) = (nodes[n0 as usize].centroid, nodes[n1 as usize].centroid);
-            bonds.push(ScenarioBond { node0: n0, node1: n1, centroid: (a + b) * 0.5, normal: Vec3::new(1.0, 0.0, 0.0), area: bh * bd });
+            bonds.push(ScenarioBond {
+                node0: n0,
+                node1: n1,
+                centroid: (a + b) * 0.5,
+                normal: Vec3::new(1.0, 0.0, 0.0),
+                area: bh * bd,
+            });
         }
     }
     for r in 0..rows - 1 {
         for c in 0..cols {
             let (n0, n1) = (idx(c, r), idx(c, r + 1));
             let (a, b) = (nodes[n0 as usize].centroid, nodes[n1 as usize].centroid);
-            bonds.push(ScenarioBond { node0: n0, node1: n1, centroid: (a + b) * 0.5, normal: Vec3::new(0.0, 1.0, 0.0), area: bw * bd });
+            bonds.push(ScenarioBond {
+                node0: n0,
+                node1: n1,
+                centroid: (a + b) * 0.5,
+                normal: Vec3::new(0.0, 1.0, 0.0),
+                area: bw * bd,
+            });
         }
     }
-    ScenarioDesc { nodes, bonds, node_sizes: vec![Vec3::new(bw, bh, bd); (cols * rows) as usize], collider_shapes: Vec::new() }
+    ScenarioDesc {
+        nodes,
+        bonds,
+        node_sizes: vec![Vec3::new(bw, bh, bd); (cols * rows) as usize],
+        collider_shapes: Vec::new(),
+    }
 }
 
 /// Fracture the wall (impact on frames 0–1), then keep integrating physics with zero Rapier
@@ -54,15 +75,26 @@ fn wall(cols: u32, rows: u32) -> ScenarioDesc {
 fn early_vs_late_speed(reset_forces_each_step: bool) -> (f32, f32) {
     let scenario = wall(6, 5);
     let settings = SolverSettings {
-        compression_elastic_limit: 0.002, compression_fatal_limit: 0.004,
-        tension_elastic_limit: 0.002, tension_fatal_limit: 0.004,
-        shear_elastic_limit: 0.002, shear_fatal_limit: 0.004,
+        compression_elastic_limit: 0.002,
+        compression_fatal_limit: 0.004,
+        tension_elastic_limit: 0.002,
+        tension_fatal_limit: 0.004,
+        shear_elastic_limit: 0.002,
+        shear_fatal_limit: 0.004,
         ..SolverSettings::default()
     };
-    let policy = FracturePolicy { idle_skip: false, apply_excess_forces: true, ..FracturePolicy::default() };
+    let policy = FracturePolicy {
+        idle_skip: false,
+        apply_excess_forces: true,
+        ..FracturePolicy::default()
+    };
     let mut set = DestructibleSet::from_scenario(&scenario, settings, Vec3::ZERO, policy).unwrap();
     let (mut b, mut c, mut isl, mut ij, mut mj) = (
-        RigidBodySet::new(), ColliderSet::new(), IslandManager::new(), ImpulseJointSet::new(), MultibodyJointSet::new(),
+        RigidBodySet::new(),
+        ColliderSet::new(),
+        IslandManager::new(),
+        ImpulseJointSet::new(),
+        MultibodyJointSet::new(),
     );
     set.initialize(&mut b, &mut c);
     let ip = IntegrationParameters::default();
@@ -73,7 +105,11 @@ fn early_vs_late_speed(reset_forces_each_step: bool) -> (f32, f32) {
     let pos = scenario.nodes[target as usize].centroid;
 
     let max_speed = |bodies: &RigidBodySet| {
-        bodies.iter().filter(|(_, x)| x.is_dynamic()).map(|(_, x)| x.linvel().norm()).fold(0.0f32, f32::max)
+        bodies
+            .iter()
+            .filter(|(_, x)| x.is_dynamic())
+            .map(|(_, x)| x.linvel().norm())
+            .fold(0.0f32, f32::max)
     };
 
     let (mut early, mut late) = (0.0f32, 0.0f32);
@@ -82,7 +118,20 @@ fn early_vs_late_speed(reset_forces_each_step: bool) -> (f32, f32) {
             set.add_force(target, pos, Vec3::new(4000.0, 0.0, 0.0));
         }
         set.step(&mut b, &mut c, &mut isl, &mut ij, &mut mj);
-        pipe.step(&zero, &ip, &mut isl, &mut bp, &mut np, &mut b, &mut c, &mut ij, &mut mj, &mut ccd, &(), &());
+        pipe.step(
+            &zero,
+            &ip,
+            &mut isl,
+            &mut bp,
+            &mut np,
+            &mut b,
+            &mut c,
+            &mut ij,
+            &mut mj,
+            &mut ccd,
+            &(),
+            &(),
+        );
         if reset_forces_each_step {
             for (_, body) in b.iter_mut() {
                 body.reset_forces(true);
@@ -104,7 +153,10 @@ fn early_vs_late_speed(reset_forces_each_step: bool) -> (f32, f32) {
 #[test]
 fn excess_force_kick_is_bounded_when_forces_are_reset() {
     let (early, late) = early_vs_late_speed(true);
-    assert!(early > 1.0, "the impact should have thrown fragments (early={early:.2})");
+    assert!(
+        early > 1.0,
+        "the impact should have thrown fragments (early={early:.2})"
+    );
     assert!(
         late <= early * 1.5 + 1.0,
         "with forces reset, post-fracture speed should be stable: early={early:.2} late={late:.2}"
@@ -117,7 +169,10 @@ fn excess_force_kick_is_bounded_when_forces_are_reset() {
 #[test]
 fn excess_force_kick_should_be_one_shot() {
     let (early, late) = early_vs_late_speed(false);
-    assert!(early > 1.0, "the impact should have thrown fragments (early={early:.2})");
+    assert!(
+        early > 1.0,
+        "the impact should have thrown fragments (early={early:.2})"
+    );
     assert!(
         late <= early * 1.5 + 1.0,
         "fracture kick should be one-shot, but fragment speed kept growing: early={early:.2} late={late:.2} \

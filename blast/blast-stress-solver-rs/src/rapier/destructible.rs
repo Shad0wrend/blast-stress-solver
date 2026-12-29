@@ -26,9 +26,9 @@ impl Instant {
 use crate::ext_stress_solver::ExtStressSolver;
 use crate::types::*;
 
-use super::body_tracker::{BodyTracker, SplitEditStats};
 #[cfg(any(test, feature = "bench-support"))]
 use super::body_tracker::SplitApplyResult;
+use super::body_tracker::{BodyTracker, SplitEditStats};
 use super::collision_groups::DebrisCollisionMode;
 use super::fracture_policy::FracturePolicy;
 use super::optimization::SleepThresholdOptions;

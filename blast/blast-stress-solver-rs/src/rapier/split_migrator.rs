@@ -243,7 +243,12 @@ fn assign_by_components(
     let mut pairs: Vec<(usize, usize)> = Vec::new(); // (local body, local child)
     for root in roots {
         // Every child in `comp_children` was unioned with a body, so `comp_bodies` has it.
-        solve_component(&comp_bodies[&root], &comp_children[&root], &overlaps, &mut pairs);
+        solve_component(
+            &comp_bodies[&root],
+            &comp_children[&root],
+            &overlaps,
+            &mut pairs,
+        );
     }
 
     pairs.sort_unstable_by_key(|&(_, ci)| ci);
@@ -319,7 +324,9 @@ struct UnionFind {
 }
 impl UnionFind {
     fn new(n: usize) -> Self {
-        Self { parent: (0..n).collect() }
+        Self {
+            parent: (0..n).collect(),
+        }
     }
     fn find(&mut self, x: usize) -> usize {
         let mut root = x;
@@ -358,7 +365,11 @@ fn assign_dense_hungarian(
     let mut reused_children = HashSet::new();
     for (row_idx, assignment) in assignments.into_iter().enumerate() {
         let Some(col_idx) = assignment else { continue };
-        let score = overlap.get(row_idx).and_then(|r| r.get(col_idx)).copied().unwrap_or(0);
+        let score = overlap
+            .get(row_idx)
+            .and_then(|r| r.get(col_idx))
+            .copied()
+            .unwrap_or(0);
         if score == 0 {
             continue;
         }
@@ -530,7 +541,10 @@ mod tests {
     fn mk_children(sets: &[Vec<u32>]) -> Vec<SplitChild> {
         sets.iter()
             .enumerate()
-            .map(|(i, nodes)| SplitChild { actor_index: i as u32, nodes: nodes.clone() })
+            .map(|(i, nodes)| SplitChild {
+                actor_index: i as u32,
+                nodes: nodes.clone(),
+            })
             .collect()
     }
 
@@ -548,7 +562,11 @@ mod tests {
     }
 
     fn overlap(body: &ExistingBodyState, child: &SplitChild) -> usize {
-        child.nodes.iter().filter(|n| body.node_indices.contains(n)).count()
+        child
+            .nodes
+            .iter()
+            .filter(|n| body.node_indices.contains(n))
+            .count()
     }
 
     /// Assert the plan is a valid partition of the children (each assigned exactly once,
@@ -581,7 +599,10 @@ mod tests {
                 .find(|b| b.handle == r.body_handle)
                 .expect("reused handle must be an existing body");
             let ov = overlap(body, &children[r.child_index]);
-            assert!(ov > 0, "a reused (body,child) pair must share at least one node");
+            assert!(
+                ov > 0,
+                "a reused (body,child) pair must share at least one node"
+            );
             total += ov;
         }
         assert!(
@@ -618,7 +639,11 @@ mod tests {
     }
 
     fn reuse_pairs(p: &SplitMigrationPlan) -> Vec<(usize, RigidBodyHandle)> {
-        let mut v: Vec<_> = p.reuse.iter().map(|r| (r.child_index, r.body_handle)).collect();
+        let mut v: Vec<_> = p
+            .reuse
+            .iter()
+            .map(|r| (r.child_index, r.body_handle))
+            .collect();
         v.sort_by_key(|(c, _)| *c);
         v
     }
@@ -642,11 +667,22 @@ mod tests {
             let s_ref = validate_and_score(&reference, &bodies, &children);
 
             assert_eq!(fast.reuse.len(), 1, "n={n}: the one body reuses one child");
-            assert_eq!(fast.create.len(), (n - 1) as usize, "n={n}: the rest are created");
+            assert_eq!(
+                fast.create.len(),
+                (n - 1) as usize,
+                "n={n}: the rest are created"
+            );
             assert_eq!(s_fast, 1, "n={n}: best single-node overlap is 1");
-            assert_eq!(s_fast, s_ref, "n={n}: fast path must be as optimal as the Hungarian");
+            assert_eq!(
+                s_fast, s_ref,
+                "n={n}: fast path must be as optimal as the Hungarian"
+            );
             if n <= 8 {
-                assert_eq!(s_fast, brute_optimum(&bodies, &children), "n={n}: globally optimal");
+                assert_eq!(
+                    s_fast,
+                    brute_optimum(&bodies, &children),
+                    "n={n}: globally optimal"
+                );
             }
         }
     }
@@ -659,7 +695,12 @@ mod tests {
         // straddle two old bodies — a genuine 4×4 reparenting assignment (no exact match,
         // so the fast path must NOT fire; the Hungarian must be globally optimal).
         let bodies = mk_bodies(
-            &[vec![0, 1, 2, 3], vec![4, 5, 6, 7], vec![8, 9, 10, 11], vec![12, 13, 14, 15]],
+            &[
+                vec![0, 1, 2, 3],
+                vec![4, 5, 6, 7],
+                vec![8, 9, 10, 11],
+                vec![12, 13, 14, 15],
+            ],
             &mut rbs,
         );
         let children = mk_children(&[
@@ -674,10 +715,25 @@ mod tests {
         let s_fast = validate_and_score(&fast, &bodies, &children);
         let s_ref = validate_and_score(&reference, &bodies, &children);
 
-        assert_eq!(s_fast, brute_optimum(&bodies, &children), "must be globally optimal");
-        assert_eq!(s_fast, s_ref, "fast and reference agree on the multi-body case");
-        assert_eq!(create_set(&fast), Vec::<usize>::new(), "all 4 chunks reuse a body");
-        assert_eq!(reuse_pairs(&fast), reuse_pairs(&reference), "identical (no ties here)");
+        assert_eq!(
+            s_fast,
+            brute_optimum(&bodies, &children),
+            "must be globally optimal"
+        );
+        assert_eq!(
+            s_fast, s_ref,
+            "fast and reference agree on the multi-body case"
+        );
+        assert_eq!(
+            create_set(&fast),
+            Vec::<usize>::new(),
+            "all 4 chunks reuse a body"
+        );
+        assert_eq!(
+            reuse_pairs(&fast),
+            reuse_pairs(&reference),
+            "identical (no ties here)"
+        );
     }
 
     // === 3. Realistic mixed scene: most bodies survive, one interior body shatters. =
@@ -700,14 +756,28 @@ mod tests {
 
         // Survivors must be reused with their *own* body (never needlessly recreated):
         for (ci, _) in persist.iter().enumerate() {
-            let r = fast.reuse.iter().find(|r| r.child_index == ci).expect("survivor reused");
-            assert_eq!(bodies[ci].handle, r.body_handle, "exact match reuses its own body");
+            let r = fast
+                .reuse
+                .iter()
+                .find(|r| r.child_index == ci)
+                .expect("survivor reused");
+            assert_eq!(
+                bodies[ci].handle, r.body_handle,
+                "exact match reuses its own body"
+            );
         }
         // After exact matches drop out, only the shattered body is unmatched -> fast path
         // legitimately fires inside a complex scene: it reuses 1 shard, creates 7.
         assert_eq!(fast.create.len(), 7);
-        assert_eq!(s_fast, s_ref, "fast (fast-path firing) equals the reference");
-        assert_eq!(s_fast, brute_optimum(&bodies, &children), "globally optimal (= 8 + 1)");
+        assert_eq!(
+            s_fast, s_ref,
+            "fast (fast-path firing) equals the reference"
+        );
+        assert_eq!(
+            s_fast,
+            brute_optimum(&bodies, &children),
+            "globally optimal (= 8 + 1)"
+        );
     }
 
     // === 4. Ties: equal-overlap children -> equally optimal, identical edit count. =
@@ -721,7 +791,10 @@ mod tests {
         let s_ref = validate_and_score(&plan_ref(&bodies, &children), &bodies, &children);
         assert_eq!((fast.reuse.len(), fast.create.len()), (1, 1));
         assert_eq!(s_fast, 2);
-        assert_eq!(s_fast, s_ref, "tie resolved with equal total overlap & edit count");
+        assert_eq!(
+            s_fast, s_ref,
+            "tie resolved with equal total overlap & edit count"
+        );
         assert_eq!(s_fast, brute_optimum(&bodies, &children));
     }
 
@@ -733,13 +806,19 @@ mod tests {
         let children = mk_children(&[vec![5, 6, 7, 8], vec![0, 1, 2], vec![3, 4]]); // permuted
         let fast = plan(&bodies, &children);
         validate_and_score(&fast, &bodies, &children);
-        assert!(fast.create.is_empty(), "all children are exact matches -> zero creates");
+        assert!(
+            fast.create.is_empty(),
+            "all children are exact matches -> zero creates"
+        );
         assert_eq!(fast.reuse.len(), 3);
         for r in &fast.reuse {
             let body = bodies.iter().find(|b| b.handle == r.body_handle).unwrap();
             let cset: std::collections::HashSet<u32> =
                 children[r.child_index].nodes.iter().copied().collect();
-            assert_eq!(body.node_indices, cset, "exact match reused the identical body");
+            assert_eq!(
+                body.node_indices, cset,
+                "exact match reused the identical body"
+            );
         }
     }
 
@@ -767,7 +846,7 @@ mod tests {
             let node_count = 1 + rng.below(24);
             let nb = 1 + rng.below(6); // up to 6 bodies  } small enough for brute force,
             let nc = 1 + rng.below(7); // up to 7 children } spans degenerate..complex
-            // Disjoint partition: each node gets one body label and one child label.
+                                       // Disjoint partition: each node gets one body label and one child label.
             let mut bn: Vec<Vec<u32>> = vec![Vec::new(); nb as usize];
             let mut cn: Vec<Vec<u32>> = vec![Vec::new(); nc as usize];
             for node in 0..node_count {
@@ -803,11 +882,22 @@ mod tests {
             );
             // determinism: identical plan on a repeat run.
             let again = plan(&bodies, &children);
-            assert_eq!(reuse_pairs(&fast), reuse_pairs(&again), "case {case}: nondeterministic reuse");
-            assert_eq!(create_set(&fast), create_set(&again), "case {case}: nondeterministic create");
+            assert_eq!(
+                reuse_pairs(&fast),
+                reuse_pairs(&again),
+                "case {case}: nondeterministic reuse"
+            );
+            assert_eq!(
+                create_set(&fast),
+                create_set(&again),
+                "case {case}: nondeterministic create"
+            );
             checked += 1;
         }
-        assert!(checked > 300, "expected most random cases to be checked, got {checked}");
+        assert!(
+            checked > 300,
+            "expected most random cases to be checked, got {checked}"
+        );
     }
 
     // === 7. Scale: fast path stays O(N) & correct at huge N; large complex stays valid. =
@@ -835,8 +925,15 @@ mod tests {
         let s_ref2 = validate_and_score(&plan_ref(&bodies2, &children2), &bodies2, &children2);
         assert_eq!(s2, s_ref2, "large complex case: fast and reference agree");
         for k in 0..32usize {
-            let r = p2.reuse.iter().find(|r| r.child_index == k).expect("survivor reused");
-            assert_eq!(bodies2[k].handle, r.body_handle, "survivor keeps its own body");
+            let r = p2
+                .reuse
+                .iter()
+                .find(|r| r.child_index == k)
+                .expect("survivor reused");
+            assert_eq!(
+                bodies2[k].handle, r.body_handle,
+                "survivor keeps its own body"
+            );
         }
     }
 }

@@ -128,7 +128,10 @@ fn ext_solver_centrifugal_acceleration_causes_overstress() {
     // (0, 1.5, 0) is flung outward (centrifugal accel = omega^2 * r), stressing its bonds.
     let applied =
         solver.add_centrifugal_acceleration(0, Vec3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 20.0));
-    assert!(applied, "centrifugal accel should apply to the live actor 0");
+    assert!(
+        applied,
+        "centrifugal accel should apply to the live actor 0"
+    );
     solver.update();
 
     let overstressed = solver.overstressed_bond_count();
@@ -150,7 +153,10 @@ fn ext_solver_centrifugal_acceleration_invalid_actor_returns_false() {
         Vec3::new(0.0, 0.0, 0.0),
         Vec3::new(0.0, 0.0, 20.0),
     );
-    assert!(!applied, "centrifugal accel on a nonexistent actor should return false");
+    assert!(
+        !applied,
+        "centrifugal accel on a nonexistent actor should return false"
+    );
 }
 
 #[test]

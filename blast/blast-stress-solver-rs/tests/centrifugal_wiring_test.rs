@@ -24,7 +24,11 @@ fn free_bar() -> ScenarioDesc {
     let mut nodes = Vec::new();
     let mut bonds = Vec::new();
     for i in 0..n {
-        nodes.push(ScenarioNode { centroid: Vec3::new(i as f32, 0.0, 0.0), mass: 1.0, volume: 1.0 });
+        nodes.push(ScenarioNode {
+            centroid: Vec3::new(i as f32, 0.0, 0.0),
+            mass: 1.0,
+            volume: 1.0,
+        });
     }
     for i in 0..n - 1 {
         let (a, b) = (nodes[i as usize].centroid, nodes[(i + 1) as usize].centroid);

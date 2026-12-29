@@ -31,10 +31,30 @@ fn bench_solver_update(c: &mut Criterion) {
     let mut group = c.benchmark_group("solver_update");
 
     let mut cases: Vec<(String, ScenarioDesc, SolverSettings, Vec3)> = vec![
-        ("wall_12x6".into(), wall(12, 6, 1), Material::Strong.settings(), Vec3::new(0.0, -9.81, 0.0)),
-        ("wall_24x12".into(), wall(24, 12, 1), Material::Strong.settings(), Vec3::new(0.0, -9.81, 0.0)),
-        ("wall_36x18x2".into(), wall(36, 18, 2), Material::Strong.settings(), Vec3::new(0.0, -9.81, 0.0)),
-        ("tower_4x16".into(), tower(4, 16), Material::Strong.settings(), Vec3::new(0.0, -9.81, 0.0)),
+        (
+            "wall_12x6".into(),
+            wall(12, 6, 1),
+            Material::Strong.settings(),
+            Vec3::new(0.0, -9.81, 0.0),
+        ),
+        (
+            "wall_24x12".into(),
+            wall(24, 12, 1),
+            Material::Strong.settings(),
+            Vec3::new(0.0, -9.81, 0.0),
+        ),
+        (
+            "wall_36x18x2".into(),
+            wall(36, 18, 2),
+            Material::Strong.settings(),
+            Vec3::new(0.0, -9.81, 0.0),
+        ),
+        (
+            "tower_4x16".into(),
+            tower(4, 16),
+            Material::Strong.settings(),
+            Vec3::new(0.0, -9.81, 0.0),
+        ),
     ];
     for pack in ["fractured-tower", "fractured-bridge", "high-rise"] {
         if let Some(l) = try_load_scene(pack) {
@@ -82,7 +102,10 @@ fn bench_full_step_steady(c: &mut Criterion) {
             SimConfig {
                 settings: Material::Strong.settings(),
                 policy: always_solve,
-                resim: ResimulationOptions { enabled: false, max_passes: 0 },
+                resim: ResimulationOptions {
+                    enabled: false,
+                    max_passes: 0,
+                },
                 with_ground: true,
                 ..SimConfig::default()
             },
@@ -113,8 +136,14 @@ fn bench_split_planning(c: &mut Criterion) {
             is_fixed: false,
         }];
         let children = vec![
-            SplitChild { actor_index: 0, nodes: (0u32..32).collect() },
-            SplitChild { actor_index: 1, nodes: (32u32..64).collect() },
+            SplitChild {
+                actor_index: 0,
+                nodes: (0u32..32).collect(),
+            },
+            SplitChild {
+                actor_index: 1,
+                nodes: (32u32..64).collect(),
+            },
         ];
         let support = vec![PlannerChildSupport::default(); 2];
         group.bench_function("clean_2way_64", |b| {
@@ -140,7 +169,10 @@ fn bench_split_planning(c: &mut Criterion) {
             });
         }
         let children: Vec<SplitChild> = (0..16u32)
-            .map(|k| SplitChild { actor_index: k, nodes: (k * 4..k * 4 + 4).collect() })
+            .map(|k| SplitChild {
+                actor_index: k,
+                nodes: (k * 4..k * 4 + 4).collect(),
+            })
             .collect();
         let support = vec![PlannerChildSupport::default(); 16];
         group.bench_function("shatter_4bodies_16children", |b| {
@@ -165,7 +197,10 @@ fn bench_split_planning(c: &mut Criterion) {
             is_fixed: false,
         }];
         let children: Vec<SplitChild> = (0..256u32)
-            .map(|k| SplitChild { actor_index: k, nodes: vec![k] })
+            .map(|k| SplitChild {
+                actor_index: k,
+                nodes: vec![k],
+            })
             .collect();
         let support = vec![PlannerChildSupport::default(); 256];
         group.bench_function("cascade_1body_256children", |b| {
@@ -209,7 +244,10 @@ fn bench_split_planning(c: &mut Criterion) {
             .map(|k| {
                 let a = k * 4 + 2; // last 2 nodes of body k
                 let b = ((k + 1) % m as u32) * 4; // first 2 nodes of body k+1
-                SplitChild { actor_index: k, nodes: vec![a, a + 1, b, b + 1] }
+                SplitChild {
+                    actor_index: k,
+                    nodes: vec![a, a + 1, b, b + 1],
+                }
             })
             .collect();
         let support = vec![PlannerChildSupport::default(); m];
@@ -245,9 +283,11 @@ fn bench_snapshot(c: &mut Criterion) {
         });
         // capture_into reuses its buffer — no per-call allocation once warm (the resim path).
         let mut reused = BodySnapshots::capture(&bodies);
-        group.bench_with_input(BenchmarkId::new("capture_into_reused", n), &bodies, |b, bodies| {
-            b.iter(|| reused.capture_into(black_box(bodies)))
-        });
+        group.bench_with_input(
+            BenchmarkId::new("capture_into_reused", n),
+            &bodies,
+            |b, bodies| b.iter(|| reused.capture_into(black_box(bodies))),
+        );
         let snap = BodySnapshots::capture(&bodies);
         group.bench_with_input(BenchmarkId::new("restore", n), &snap, |b, snap| {
             b.iter(|| snap.restore(black_box(&mut bodies)))

@@ -31,24 +31,45 @@ fn wall(cols: u32, rows: u32) -> ScenarioDesc {
             let x = c as f32 * bw + bw * 0.5 - (cols as f32 * bw) * 0.5;
             let y = bh * 0.5 + r as f32 * bh;
             let mass = if r == 0 { 0.0 } else { volume };
-            nodes.push(ScenarioNode { centroid: Vec3::new(x, y, 0.0), mass, volume });
+            nodes.push(ScenarioNode {
+                centroid: Vec3::new(x, y, 0.0),
+                mass,
+                volume,
+            });
         }
     }
     for r in 0..rows {
         for c in 0..cols - 1 {
             let (n0, n1) = (idx(c, r), idx(c + 1, r));
             let (a, b) = (nodes[n0 as usize].centroid, nodes[n1 as usize].centroid);
-            bonds.push(ScenarioBond { node0: n0, node1: n1, centroid: (a + b) * 0.5, normal: Vec3::new(1.0, 0.0, 0.0), area: bh * bd });
+            bonds.push(ScenarioBond {
+                node0: n0,
+                node1: n1,
+                centroid: (a + b) * 0.5,
+                normal: Vec3::new(1.0, 0.0, 0.0),
+                area: bh * bd,
+            });
         }
     }
     for r in 0..rows - 1 {
         for c in 0..cols {
             let (n0, n1) = (idx(c, r), idx(c, r + 1));
             let (a, b) = (nodes[n0 as usize].centroid, nodes[n1 as usize].centroid);
-            bonds.push(ScenarioBond { node0: n0, node1: n1, centroid: (a + b) * 0.5, normal: Vec3::new(0.0, 1.0, 0.0), area: bw * bd });
+            bonds.push(ScenarioBond {
+                node0: n0,
+                node1: n1,
+                centroid: (a + b) * 0.5,
+                normal: Vec3::new(0.0, 1.0, 0.0),
+                area: bw * bd,
+            });
         }
     }
-    ScenarioDesc { nodes, bonds, node_sizes: vec![Vec3::new(bw, bh, bd); (cols * rows) as usize], collider_shapes: Vec::new() }
+    ScenarioDesc {
+        nodes,
+        bonds,
+        node_sizes: vec![Vec3::new(bw, bh, bd); (cols * rows) as usize],
+        collider_shapes: Vec::new(),
+    }
 }
 
 /// Returns the maximum fragment speed after impacting + fracturing the wall, integrating
@@ -56,15 +77,26 @@ fn wall(cols: u32, rows: u32) -> ScenarioDesc {
 fn max_fragment_speed(apply_excess_forces: bool) -> f32 {
     let scenario = wall(6, 5);
     let settings = SolverSettings {
-        compression_elastic_limit: 0.002, compression_fatal_limit: 0.004,
-        tension_elastic_limit: 0.002, tension_fatal_limit: 0.004,
-        shear_elastic_limit: 0.002, shear_fatal_limit: 0.004,
+        compression_elastic_limit: 0.002,
+        compression_fatal_limit: 0.004,
+        tension_elastic_limit: 0.002,
+        tension_fatal_limit: 0.004,
+        shear_elastic_limit: 0.002,
+        shear_fatal_limit: 0.004,
         ..SolverSettings::default()
     };
-    let policy = FracturePolicy { idle_skip: false, apply_excess_forces, ..FracturePolicy::default() };
+    let policy = FracturePolicy {
+        idle_skip: false,
+        apply_excess_forces,
+        ..FracturePolicy::default()
+    };
     let mut set = DestructibleSet::from_scenario(&scenario, settings, Vec3::ZERO, policy).unwrap();
     let (mut bodies, mut colliders, mut isl, mut ij, mut mj) = (
-        RigidBodySet::new(), ColliderSet::new(), IslandManager::new(), ImpulseJointSet::new(), MultibodyJointSet::new(),
+        RigidBodySet::new(),
+        ColliderSet::new(),
+        IslandManager::new(),
+        ImpulseJointSet::new(),
+        MultibodyJointSet::new(),
     );
     set.initialize(&mut bodies, &mut colliders);
 
@@ -78,7 +110,20 @@ fn max_fragment_speed(apply_excess_forces: bool) -> f32 {
     for _ in 0..25 {
         set.add_force(target, pos, Vec3::new(4000.0, 0.0, 0.0));
         set.step(&mut bodies, &mut colliders, &mut isl, &mut ij, &mut mj);
-        pipeline.step(&zero_g, &ip, &mut isl, &mut bp, &mut np, &mut bodies, &mut colliders, &mut ij, &mut mj, &mut ccd, &(), &());
+        pipeline.step(
+            &zero_g,
+            &ip,
+            &mut isl,
+            &mut bp,
+            &mut np,
+            &mut bodies,
+            &mut colliders,
+            &mut ij,
+            &mut mj,
+            &mut ccd,
+            &(),
+            &(),
+        );
         for (_, b) in bodies.iter_mut() {
             b.reset_forces(true);
             b.reset_torques(true);

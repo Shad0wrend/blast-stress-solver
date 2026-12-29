@@ -91,7 +91,10 @@ pub(crate) struct RigidMotionFit {
 /// sample inertia tensor about `center`. This is exact (recovers the true
 /// `(v, ω)`) iff `center` is the mass-weighted centroid of the points — which is
 /// what `body_tracker` passes.
-pub(crate) fn fit_rigid_motion(samples: &[(Vec3, Vec3, f32)], center: Vec3) -> Option<RigidMotionFit> {
+pub(crate) fn fit_rigid_motion(
+    samples: &[(Vec3, Vec3, f32)],
+    center: Vec3,
+) -> Option<RigidMotionFit> {
     let mut linvel_sum = Vec3::ZERO;
     let mut total_mass = 0.0f32;
     for &(_, velocity, mass) in samples {

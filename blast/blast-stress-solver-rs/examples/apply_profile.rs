@@ -26,7 +26,10 @@ fn print_stats(name: &str, s: &SplitEditStats) {
         "            colliders: moved={:<5} inserted={:<5} removed={:<5}  body_type_flips={}",
         s.moved_colliders, s.inserted_colliders, s.removed_colliders, s.body_type_flips
     );
-    println!("  plan      {:.3} ms   (assignment only — separate from apply)", s.plan_ms);
+    println!(
+        "  plan      {:.3} ms   (assignment only — separate from apply)",
+        s.plan_ms
+    );
     println!("  APPLY     {:.3} ms   total topology edits", s.apply_ms);
     let mut rows = [
         ("body_create  (insert)", s.body_create_ms),
@@ -39,7 +42,11 @@ fn print_stats(name: &str, s: &SplitEditStats) {
     ];
     rows.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
     for (label, ms) in rows {
-        let pct = if s.apply_ms > 0.0 { 100.0 * ms / s.apply_ms } else { 0.0 };
+        let pct = if s.apply_ms > 0.0 {
+            100.0 * ms / s.apply_ms
+        } else {
+            0.0
+        };
         println!("              {label:<34} {ms:>8.3} ms  ({pct:>4.0}%)");
     }
 }
@@ -62,6 +69,9 @@ fn main() {
         let mut sim = Sim::new(&scn, SimConfig::default());
         let _setup = sim.apply_split_only(&shatter_event(w));
         let r = sim.apply_split_only(&merge_pairs_event(w / 2));
-        print_stats(&format!("wall {side}×{side}  —  merge {w}→{} (reparent)", w / 2), &r.stats);
+        print_stats(
+            &format!("wall {side}×{side}  —  merge {w}→{} (reparent)", w / 2),
+            &r.stats,
+        );
     }
 }

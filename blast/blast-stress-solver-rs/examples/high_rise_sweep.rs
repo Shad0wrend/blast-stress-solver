@@ -88,7 +88,10 @@ fn main() {
     let mid_y = (lo.y + hi.y) * 0.5;
     let targets = [
         ("infill_mid", nearest(Vec3::new(0.0, mid_y, lo.z), "infill")),
-        ("column_low", nearest(Vec3::new(0.0, lo.y + 4.0, lo.z), "column")),
+        (
+            "column_low",
+            nearest(Vec3::new(0.0, lo.y + 4.0, lo.z), "column"),
+        ),
         ("slab_mid", nearest(Vec3::new(0.0, mid_y, 0.0), "slab")),
     ];
 
@@ -125,8 +128,14 @@ fn main() {
                             total += 1;
                             let a = loaded.is_skeleton(bf.node_index0 as usize);
                             let b = loaded.is_skeleton(bf.node_index1 as usize);
-                            let f0 = loaded.node_types.get(bf.node_index0 as usize).map(String::as_str);
-                            let f1 = loaded.node_types.get(bf.node_index1 as usize).map(String::as_str);
+                            let f0 = loaded
+                                .node_types
+                                .get(bf.node_index0 as usize)
+                                .map(String::as_str);
+                            let f1 = loaded
+                                .node_types
+                                .get(bf.node_index1 as usize)
+                                .map(String::as_str);
                             if f0 == Some("foundation") || f1 == Some("foundation") {
                                 found += 1;
                             }

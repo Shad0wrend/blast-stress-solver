@@ -10,14 +10,44 @@ use blast_stress_solver::*;
 /// connected by three bonds. Mirrors the topology used elsewhere in the suite.
 fn triangle() -> (Vec<NodeDesc>, Vec<BondDesc>) {
     let nodes = vec![
-        NodeDesc { centroid: Vec3::new(-1.0, 0.0, 0.0), mass: 0.0, volume: 1.0 },
-        NodeDesc { centroid: Vec3::new(1.0, 0.0, 0.0), mass: 0.0, volume: 1.0 },
-        NodeDesc { centroid: Vec3::new(0.0, 1.5, 0.0), mass: 15.0, volume: 1.0 },
+        NodeDesc {
+            centroid: Vec3::new(-1.0, 0.0, 0.0),
+            mass: 0.0,
+            volume: 1.0,
+        },
+        NodeDesc {
+            centroid: Vec3::new(1.0, 0.0, 0.0),
+            mass: 0.0,
+            volume: 1.0,
+        },
+        NodeDesc {
+            centroid: Vec3::new(0.0, 1.5, 0.0),
+            mass: 15.0,
+            volume: 1.0,
+        },
     ];
     let bonds = vec![
-        BondDesc { centroid: Vec3::new(-0.5, 0.75, 0.0), normal: Vec3::new(0.55, 0.83, 0.0), area: 0.6, node0: 0, node1: 2 },
-        BondDesc { centroid: Vec3::new(0.5, 0.75, 0.0), normal: Vec3::new(-0.55, 0.83, 0.0), area: 0.6, node0: 1, node1: 2 },
-        BondDesc { centroid: Vec3::new(0.0, 0.0, 0.0), normal: Vec3::new(1.0, 0.0, 0.0), area: 0.9, node0: 0, node1: 1 },
+        BondDesc {
+            centroid: Vec3::new(-0.5, 0.75, 0.0),
+            normal: Vec3::new(0.55, 0.83, 0.0),
+            area: 0.6,
+            node0: 0,
+            node1: 2,
+        },
+        BondDesc {
+            centroid: Vec3::new(0.5, 0.75, 0.0),
+            normal: Vec3::new(-0.55, 0.83, 0.0),
+            area: 0.6,
+            node0: 1,
+            node1: 2,
+        },
+        BondDesc {
+            centroid: Vec3::new(0.0, 0.0, 0.0),
+            normal: Vec3::new(1.0, 0.0, 0.0),
+            area: 0.9,
+            node0: 0,
+            node1: 1,
+        },
     ];
     (nodes, bonds)
 }
@@ -111,11 +141,18 @@ fn batched_forces_match_per_call_injection() {
     ) {
         (Some((al, aa)), Some((bl, ba))) => {
             let pairs = [
-                (al.x, bl.x), (al.y, bl.y), (al.z, bl.z),
-                (aa.x, ba.x), (aa.y, ba.y), (aa.z, ba.z),
+                (al.x, bl.x),
+                (al.y, bl.y),
+                (al.z, bl.z),
+                (aa.x, ba.x),
+                (aa.y, ba.y),
+                (aa.z, ba.z),
             ];
             for (x, y) in pairs {
-                assert!((x - y).abs() <= 1e-4, "excess-force component mismatch: {x} vs {y}");
+                assert!(
+                    (x - y).abs() <= 1e-4,
+                    "excess-force component mismatch: {x} vs {y}"
+                );
             }
         }
         (None, None) => {}

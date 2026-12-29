@@ -158,7 +158,10 @@ fn drive_rotating_pair_split(
             break;
         }
     }
-    assert!(split, "the single bond should fracture under the applied force");
+    assert!(
+        split,
+        "the single bond should fracture under the applied force"
+    );
 
     let summaries = bodies
         .iter()
@@ -181,7 +184,10 @@ fn drive_rotating_pair_split(
 }
 
 fn worst_continuity(records: &[SplitContinuityRecord]) -> &SplitContinuityRecord {
-    assert!(!records.is_empty(), "a split must produce continuity records");
+    assert!(
+        !records.is_empty(),
+        "a split must produce continuity records"
+    );
     records
         .iter()
         .max_by(|a, b| {
@@ -255,7 +261,10 @@ fn split_produces_finite_state() {
         );
     }
     for summary in &summaries {
-        assert!(summary.finite, "non-finite body state after split: {summary:?}");
+        assert!(
+            summary.finite,
+            "non-finite body state after split: {summary:?}"
+        );
     }
 }
 
@@ -266,11 +275,7 @@ fn dynamic_mass_conserved_across_split() {
     let scenario = pair_scenario(None);
     let initial_dynamic_mass: f32 = scenario.nodes.iter().map(|n| n.mass).sum();
     let (_, summaries) = drive_rotating_pair_split(&scenario);
-    let total: f32 = summaries
-        .iter()
-        .filter(|s| s.dynamic)
-        .map(|s| s.mass)
-        .sum();
+    let total: f32 = summaries.iter().filter(|s| s.dynamic).map(|s| s.mass).sum();
     let rel = (total - initial_dynamic_mass).abs() / initial_dynamic_mass.max(f32::EPSILON);
     assert!(
         rel < MASS_REL_TOL,

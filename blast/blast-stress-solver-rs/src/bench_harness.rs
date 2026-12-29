@@ -109,7 +109,12 @@ pub fn bridge(span_segments: u32, width_segments: u32, thickness_layers: u32) ->
 pub fn shatter_event(n: u32) -> SplitEvent {
     SplitEvent {
         parent_actor_index: 0,
-        children: (0..n).map(|k| SplitChild { actor_index: k, nodes: vec![k] }).collect(),
+        children: (0..n)
+            .map(|k| SplitChild {
+                actor_index: k,
+                nodes: vec![k],
+            })
+            .collect(),
     }
 }
 
@@ -121,7 +126,10 @@ pub fn merge_pairs_event(n_pairs: u32) -> SplitEvent {
     SplitEvent {
         parent_actor_index: 0,
         children: (0..n_pairs)
-            .map(|k| SplitChild { actor_index: k, nodes: vec![2 * k, 2 * k + 1] })
+            .map(|k| SplitChild {
+                actor_index: k,
+                nodes: vec![2 * k, 2 * k + 1],
+            })
             .collect(),
     }
 }
@@ -368,7 +376,8 @@ impl Sim {
         set.initialize(&mut bodies, &mut colliders);
 
         if cfg.with_ground {
-            let ground = bodies.insert(RigidBodyBuilder::fixed().translation(vector![0.0, 0.0, 0.0]));
+            let ground =
+                bodies.insert(RigidBodyBuilder::fixed().translation(vector![0.0, 0.0, 0.0]));
             colliders.insert_with_parent(
                 ColliderBuilder::cuboid(200.0, 0.5, 200.0)
                     .translation(vector![0.0, -0.5, 0.0])
@@ -509,7 +518,12 @@ impl Sim {
     fn capture_pre_vel(&self) -> Vec<Vector<Real>> {
         self.projectiles
             .iter()
-            .map(|(h, _)| self.bodies.get(*h).map(|b| *b.linvel()).unwrap_or_else(Vector::zeros))
+            .map(|(h, _)| {
+                self.bodies
+                    .get(*h)
+                    .map(|b| *b.linvel())
+                    .unwrap_or_else(Vector::zeros)
+            })
             .collect()
     }
 
@@ -660,10 +674,8 @@ impl Sim {
 }
 
 fn split_edit_total_ms(r: &crate::rapier::StepResult) -> f64 {
-    (r.split_sanitize_ms
-        + r.split_estimate_ms
-        + r.split_edits.plan_ms
-        + r.split_edits.apply_ms) as f64
+    (r.split_sanitize_ms + r.split_estimate_ms + r.split_edits.plan_ms + r.split_edits.apply_ms)
+        as f64
 }
 
 /// Aggregate timing statistics over a run.

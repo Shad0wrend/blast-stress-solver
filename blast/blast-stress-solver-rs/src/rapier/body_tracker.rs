@@ -588,12 +588,20 @@ impl BodyTracker {
         if self.record_split_continuity {
             for &(child_index, target) in &ordered_children {
                 let child = &event.children[child_index];
-                self.record_split_child_continuity(target.handle(), child, &planning, bodies, colliders);
+                self.record_split_child_continuity(
+                    target.handle(),
+                    child,
+                    &planning,
+                    bodies,
+                    colliders,
+                );
             }
         }
 
-        let mut cohort_handles: Vec<RigidBodyHandle> =
-            ordered_children.iter().map(|(_, target)| target.handle()).collect();
+        let mut cohort_handles: Vec<RigidBodyHandle> = ordered_children
+            .iter()
+            .map(|(_, target)| target.handle())
+            .collect();
         cohort_handles.sort_unstable_by_key(|h| h.into_raw_parts());
         cohort_handles.dedup();
         result.cohort_handles = cohort_handles;

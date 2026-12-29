@@ -50,9 +50,18 @@ impl World {
     }
     fn step(&mut self) {
         self.pipeline.step(
-            &self.gravity, &self.ip, &mut self.islands, &mut self.broad, &mut self.narrow,
-            &mut self.bodies, &mut self.colliders, &mut self.impulse, &mut self.multibody,
-            &mut self.ccd, &(), &(),
+            &self.gravity,
+            &self.ip,
+            &mut self.islands,
+            &mut self.broad,
+            &mut self.narrow,
+            &mut self.bodies,
+            &mut self.colliders,
+            &mut self.impulse,
+            &mut self.multibody,
+            &mut self.ccd,
+            &(),
+            &(),
         );
     }
     /// One step, wall-clock-timed.
@@ -68,7 +77,10 @@ impl World {
         v[v.len() / 2]
     }
     fn awake(&self) -> usize {
-        self.bodies.iter().filter(|(_, b)| b.is_dynamic() && !b.is_sleeping()).count()
+        self.bodies
+            .iter()
+            .filter(|(_, b)| b.is_dynamic() && !b.is_sleeping())
+            .count()
     }
     fn contact_pairs(&self) -> usize {
         self.narrow.contact_pairs().count()
@@ -79,7 +91,9 @@ impl World {
 /// Returns the world, the floor handle, and the dynamic body handles.
 fn settled_stack(side: u32, layers: u32) -> (World, RigidBodyHandle, Vec<RigidBodyHandle>) {
     let mut w = World::new();
-    let floor = w.bodies.insert(RigidBodyBuilder::fixed().translation(vector![0.0, -0.5, 0.0]));
+    let floor = w
+        .bodies
+        .insert(RigidBodyBuilder::fixed().translation(vector![0.0, -0.5, 0.0]));
     w.colliders.insert_with_parent(
         ColliderBuilder::cuboid(side as f32 + 4.0, 0.5, side as f32 + 4.0),
         floor,
@@ -89,11 +103,18 @@ fn settled_stack(side: u32, layers: u32) -> (World, RigidBodyHandle, Vec<RigidBo
     for x in 0..side {
         for z in 0..side {
             for y in 0..layers {
-                let h = w.bodies.insert(RigidBodyBuilder::dynamic().translation(vector![
-                    x as f32 * 1.02, 0.5 + y as f32 * 1.02, z as f32 * 1.02
-                ]));
+                let h = w
+                    .bodies
+                    .insert(RigidBodyBuilder::dynamic().translation(vector![
+                        x as f32 * 1.02,
+                        0.5 + y as f32 * 1.02,
+                        z as f32 * 1.02
+                    ]));
                 w.colliders.insert_with_parent(
-                    ColliderBuilder::cuboid(0.5, 0.5, 0.5).density(1.0), h, &mut w.bodies);
+                    ColliderBuilder::cuboid(0.5, 0.5, 0.5).density(1.0),
+                    h,
+                    &mut w.bodies,
+                );
                 handles.push(h);
             }
         }
@@ -114,10 +135,15 @@ fn main() {
         let (mut w, _floor, handles) = settled_stack(side, layers);
         let n = handles.len();
         let asleep_ms = w.median_step_ms(15);
-        println!("  N={n:<5} asleep: step={asleep_ms:.3} ms  (awake={}, contact_pairs={})",
-            w.awake(), w.contact_pairs());
+        println!(
+            "  N={n:<5} asleep: step={asleep_ms:.3} ms  (awake={}, contact_pairs={})",
+            w.awake(),
+            w.contact_pairs()
+        );
         for &h in &handles {
-            if let Some(b) = w.bodies.get_mut(h) { b.wake_up(true); }
+            if let Some(b) = w.bodies.get_mut(h) {
+                b.wake_up(true);
+            }
         }
         let awake_ms = w.median_step_ms(15);
         println!("  N={n:<5} awake:  step={awake_ms:.3} ms  (awake={}, contact_pairs={})  -> {:.1}× costlier\n",
@@ -132,29 +158,48 @@ fn main() {
         let k = 512u32;
         let t = Instant::now();
         for i in 0..k {
-            let h = w.bodies.insert(RigidBodyBuilder::dynamic().translation(vector![
-                (i % 32) as f32, 40.0 + (i / 32) as f32, (i % 7) as f32]));
+            let h = w
+                .bodies
+                .insert(RigidBodyBuilder::dynamic().translation(vector![
+                    (i % 32) as f32,
+                    40.0 + (i / 32) as f32,
+                    (i % 7) as f32
+                ]));
             w.colliders.insert_with_parent(
-                ColliderBuilder::cuboid(0.5, 0.5, 0.5).density(1.0), h, &mut w.bodies);
+                ColliderBuilder::cuboid(0.5, 0.5, 0.5).density(1.0),
+                h,
+                &mut w.bodies,
+            );
         }
         let call_ms = t.elapsed().as_secs_f64() * 1000.0;
         let step_after = w.timed_step();
-        println!("  insert calls: {call_ms:.3} ms ({:.4} ms/body)", call_ms / k as f64);
+        println!(
+            "  insert calls: {call_ms:.3} ms ({:.4} ms/body)",
+            call_ms / k as f64
+        );
         println!("  baseline step: {baseline:.3} ms  ->  step after inserts: {step_after:.3} ms");
-        println!("  marginal step cost of the inserts: {:.3} ms ({:.4} ms/body)\n",
-            step_after - baseline, (step_after - baseline) / k as f64);
+        println!(
+            "  marginal step cost of the inserts: {:.3} ms ({:.4} ms/body)\n",
+            step_after - baseline,
+            (step_after - baseline) / k as f64
+        );
     }
 
     // ── 3. Re-parent K colliders onto a fresh body at the SAME spot (the fracture
     //       pattern: a node's collider moves to its new fragment body) — set_parent vs
     //       remove+reinsert. Positions preserved, so no contact explosion. ────────────
-    println!("[3] Move K=512 colliders to fresh per-collider bodies: set_parent vs remove+reinsert");
+    println!(
+        "[3] Move K=512 colliders to fresh per-collider bodies: set_parent vs remove+reinsert"
+    );
     {
         // (a) set_parent — keeps the same broad-phase leaf + contact-graph node
         let (mut w, _floor, handles) = settled_stack(16, 4);
         let base_a = w.median_step_ms(10);
-        let cols: Vec<ColliderHandle> = handles.iter().take(512)
-            .filter_map(|&h| w.bodies.get(h).and_then(|b| b.colliders().first().copied())).collect();
+        let cols: Vec<ColliderHandle> = handles
+            .iter()
+            .take(512)
+            .filter_map(|&h| w.bodies.get(h).and_then(|b| b.colliders().first().copied()))
+            .collect();
         let t = Instant::now();
         for &c in &cols {
             let p = *w.colliders[c].position();
@@ -164,28 +209,41 @@ fn main() {
         }
         let call_a = t.elapsed().as_secs_f64() * 1000.0;
         let step_a = w.timed_step();
-        println!("  set_parent:      call={call_a:.3} ms  step_after={step_a:.3} ms  (Δstep={:.3})",
-            step_a - base_a);
+        println!(
+            "  set_parent:      call={call_a:.3} ms  step_after={step_a:.3} ms  (Δstep={:.3})",
+            step_a - base_a
+        );
 
         // (b) remove + reinsert — leaf removal + new leaf + contact-graph churn + wakes
         let (mut w, _floor, handles) = settled_stack(16, 4);
         let base_b = w.median_step_ms(10);
-        let cols: Vec<ColliderHandle> = handles.iter().take(512)
-            .filter_map(|&h| w.bodies.get(h).and_then(|b| b.colliders().first().copied())).collect();
+        let cols: Vec<ColliderHandle> = handles
+            .iter()
+            .take(512)
+            .filter_map(|&h| w.bodies.get(h).and_then(|b| b.colliders().first().copied()))
+            .collect();
         let t = Instant::now();
         for &c in &cols {
             let p = *w.colliders[c].position();
             let nb = w.bodies.insert(RigidBodyBuilder::dynamic().position(p));
             w.colliders.remove(c, &mut w.islands, &mut w.bodies, true);
             w.colliders.insert_with_parent(
-                ColliderBuilder::cuboid(0.5, 0.5, 0.5).density(1.0), nb, &mut w.bodies);
+                ColliderBuilder::cuboid(0.5, 0.5, 0.5).density(1.0),
+                nb,
+                &mut w.bodies,
+            );
         }
         let call_b = t.elapsed().as_secs_f64() * 1000.0;
         let step_b = w.timed_step();
-        println!("  remove+reinsert: call={call_b:.3} ms  step_after={step_b:.3} ms  (Δstep={:.3})",
-            step_b - base_b);
-        println!("  -> set_parent call {:.1}× cheaper; post-step Δ {:.1}× cheaper\n",
-            call_b / call_a.max(1e-6), (step_b - base_b) / (step_a - base_a).max(1e-6));
+        println!(
+            "  remove+reinsert: call={call_b:.3} ms  step_after={step_b:.3} ms  (Δstep={:.3})",
+            step_b - base_b
+        );
+        println!(
+            "  -> set_parent call {:.1}× cheaper; post-step Δ {:.1}× cheaper\n",
+            call_b / call_a.max(1e-6),
+            (step_b - base_b) / (step_a - base_a).max(1e-6)
+        );
     }
 
     // ── 4. Removing bodies wakes their contact neighbours -> the next step inflates.
@@ -196,7 +254,14 @@ fn main() {
         let baseline = w.median_step_ms(10);
         let t = Instant::now();
         for &h in handles.iter().take(512) {
-            w.bodies.remove(h, &mut w.islands, &mut w.colliders, &mut w.impulse, &mut w.multibody, true);
+            w.bodies.remove(
+                h,
+                &mut w.islands,
+                &mut w.colliders,
+                &mut w.impulse,
+                &mut w.multibody,
+                true,
+            );
         }
         let call_ms = t.elapsed().as_secs_f64() * 1000.0;
         let step_after = w.timed_step();

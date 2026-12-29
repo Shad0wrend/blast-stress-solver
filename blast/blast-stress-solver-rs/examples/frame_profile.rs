@@ -51,11 +51,19 @@ fn ball_at_face(scn: &ScenarioDesc, mass: f32, radius: f32, speed: f32) -> Proje
     }
 }
 
-fn print_run(name: &str, reports: &[FrameReport], fp0: &QualityFingerprint, fp1: &QualityFingerprint) {
+fn print_run(
+    name: &str,
+    reports: &[FrameReport],
+    fp0: &QualityFingerprint,
+    fp1: &QualityFingerprint,
+) {
     let totals: Vec<f64> = reports.iter().map(|r| r.total_ms).collect();
     let physics: Vec<f64> = reports.iter().map(|r| r.physics_ms).collect();
     let solver: Vec<f64> = reports.iter().map(|r| r.solver_step_ms).collect();
-    let resim: Vec<f64> = reports.iter().map(|r| r.resim_ms + r.resim_physics_ms).collect();
+    let resim: Vec<f64> = reports
+        .iter()
+        .map(|r| r.resim_ms + r.resim_physics_ms)
+        .collect();
     let edits: Vec<f64> = reports.iter().map(|r| r.split_edit_ms).collect();
 
     let st = timing_stats(&totals);
@@ -68,7 +76,11 @@ fn print_run(name: &str, reports: &[FrameReport], fp0: &QualityFingerprint, fp1:
     let (spike_i, spike) = reports
         .iter()
         .enumerate()
-        .max_by(|a, b| a.1.total_ms.partial_cmp(&b.1.total_ms).unwrap_or(std::cmp::Ordering::Equal))
+        .max_by(|a, b| {
+            a.1.total_ms
+                .partial_cmp(&b.1.total_ms)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
         .map(|(i, r)| (i, *r))
         .unwrap_or((0, FrameReport::default()));
 
@@ -105,7 +117,13 @@ fn print_run(name: &str, reports: &[FrameReport], fp0: &QualityFingerprint, fp1:
     );
     println!(
         "               after:  bonds={} bodies={} dyn={} actors={}  com=({:.2},{:.2},{:.2})",
-        fp1.active_bonds, fp1.bodies, fp1.dynamic_bodies, fp1.actors, fp1.com[0], fp1.com[1], fp1.com[2]
+        fp1.active_bonds,
+        fp1.bodies,
+        fp1.dynamic_bodies,
+        fp1.actors,
+        fp1.com[0],
+        fp1.com[1],
+        fp1.com[2]
     );
 }
 
@@ -150,7 +168,10 @@ fn main() {
         apply_excess_forces: false,
         ..FracturePolicy::default()
     };
-    let resim = ResimulationOptions { enabled: true, max_passes: 2 };
+    let resim = ResimulationOptions {
+        enabled: true,
+        max_passes: 2,
+    };
 
     // 1) Programmatic wall — weak material, projectile shatter (lots of topology churn).
     {

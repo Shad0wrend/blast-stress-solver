@@ -29,7 +29,10 @@ fn weak_ball_wall() -> (ScenarioDesc, SimConfig, Projectile) {
             apply_excess_forces: false,
             ..FracturePolicy::default()
         },
-        resim: ResimulationOptions { enabled: true, max_passes: 2 },
+        resim: ResimulationOptions {
+            enabled: true,
+            max_passes: 2,
+        },
         with_ground: true,
         ..SimConfig::default()
     };
@@ -103,7 +106,10 @@ fn gravity_stable_structure_does_not_fracture() {
             idle_skip: false,
             ..FracturePolicy::default()
         },
-        resim: ResimulationOptions { enabled: true, max_passes: 2 },
+        resim: ResimulationOptions {
+            enabled: true,
+            max_passes: 2,
+        },
         with_ground: true,
         ..SimConfig::default()
     };

@@ -17,11 +17,21 @@ fn cantilever() -> (Vec<NodeDesc>, Vec<BondDesc>) {
     let mut bonds = Vec::new();
     for i in 0..n {
         let mass = if i == 0 { 0.0 } else { 1.0 };
-        nodes.push(NodeDesc { centroid: Vec3::new(i as f32, 0.0, 0.0), mass, volume: 1.0 });
+        nodes.push(NodeDesc {
+            centroid: Vec3::new(i as f32, 0.0, 0.0),
+            mass,
+            volume: 1.0,
+        });
     }
     for i in 0..n - 1 {
         let (a, b) = (nodes[i as usize].centroid, nodes[(i + 1) as usize].centroid);
-        bonds.push(BondDesc { node0: i, node1: i + 1, centroid: (a + b) * 0.5, normal: Vec3::new(1.0, 0.0, 0.0), area: 0.5 });
+        bonds.push(BondDesc {
+            node0: i,
+            node1: i + 1,
+            centroid: (a + b) * 0.5,
+            normal: Vec3::new(1.0, 0.0, 0.0),
+            area: 0.5,
+        });
     }
     (nodes, bonds)
 }
@@ -30,9 +40,12 @@ fn cantilever() -> (Vec<NodeDesc>, Vec<BondDesc>) {
 /// beam; an axial load only compresses it.
 fn bend_sensitive_settings() -> SolverSettings {
     SolverSettings {
-        compression_elastic_limit: 1.0e5, compression_fatal_limit: 1.0e6,
-        tension_elastic_limit: 0.05, tension_fatal_limit: 0.1,
-        shear_elastic_limit: 0.05, shear_fatal_limit: 0.1,
+        compression_elastic_limit: 1.0e5,
+        compression_fatal_limit: 1.0e6,
+        tension_elastic_limit: 0.05,
+        tension_fatal_limit: 0.1,
+        shear_elastic_limit: 0.05,
+        shear_fatal_limit: 0.1,
         ..SolverSettings::default()
     }
 }
@@ -42,7 +55,10 @@ fn overstress_for_gravity(gravity: Vec3, per_actor: bool) -> u32 {
     let mut solver = ExtStressSolver::new(&nodes, &bonds, &bend_sensitive_settings()).unwrap();
     if per_actor {
         let actor = solver.actors()[0].actor_index;
-        assert!(solver.add_actor_gravity(actor, gravity), "add_actor_gravity should succeed");
+        assert!(
+            solver.add_actor_gravity(actor, gravity),
+            "add_actor_gravity should succeed"
+        );
     } else {
         solver.add_gravity(gravity);
     }
@@ -86,26 +102,48 @@ fn add_actor_gravity_is_direction_sensitive() {
 #[test]
 fn excess_force_reports_released_load() {
     let nodes = vec![
-        NodeDesc { centroid: Vec3::new(0.0, 1.0, 0.0), mass: 0.0, volume: 1.0 },
-        NodeDesc { centroid: Vec3::new(0.0, 0.0, 0.0), mass: 10.0, volume: 1.0 },
+        NodeDesc {
+            centroid: Vec3::new(0.0, 1.0, 0.0),
+            mass: 0.0,
+            volume: 1.0,
+        },
+        NodeDesc {
+            centroid: Vec3::new(0.0, 0.0, 0.0),
+            mass: 10.0,
+            volume: 1.0,
+        },
     ];
     let bonds = vec![BondDesc {
-        centroid: Vec3::new(0.0, 0.5, 0.0), normal: Vec3::new(0.0, 1.0, 0.0), area: 1.0, node0: 0, node1: 1,
+        centroid: Vec3::new(0.0, 0.5, 0.0),
+        normal: Vec3::new(0.0, 1.0, 0.0),
+        area: 1.0,
+        node0: 0,
+        node1: 1,
     }];
     let settings = SolverSettings {
-        compression_elastic_limit: 1.0, compression_fatal_limit: 2.0,
-        tension_elastic_limit: 1.0, tension_fatal_limit: 2.0,
-        shear_elastic_limit: 1.0, shear_fatal_limit: 2.0,
+        compression_elastic_limit: 1.0,
+        compression_fatal_limit: 2.0,
+        tension_elastic_limit: 1.0,
+        tension_fatal_limit: 2.0,
+        shear_elastic_limit: 1.0,
+        shear_fatal_limit: 2.0,
         ..SolverSettings::default()
     };
     let mut solver = ExtStressSolver::new(&nodes, &bonds, &settings).unwrap();
     solver.add_gravity(Vec3::new(0.0, -100.0, 0.0));
     solver.update();
-    assert_eq!(solver.overstressed_bond_count(), 1, "the loaded bond should overstress");
+    assert_eq!(
+        solver.overstressed_bond_count(),
+        1,
+        "the loaded bond should overstress"
+    );
 
     let cmds = solver.generate_fracture_commands();
     let events = solver.apply_fracture_commands(&cmds);
-    assert!(!events.is_empty(), "the bond should fracture and split the actor");
+    assert!(
+        !events.is_empty(),
+        "the bond should fracture and split the actor"
+    );
 
     // The freed mass's actor must report a meaningful released load (~weight = 1000 N).
     let freed = solver

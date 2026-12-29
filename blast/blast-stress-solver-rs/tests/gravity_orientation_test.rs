@@ -33,31 +33,56 @@ fn cantilever() -> ScenarioDesc {
     let mut bonds = Vec::new();
     for i in 0..n {
         let mass = if i == 0 { 0.0 } else { 1.0 };
-        nodes.push(ScenarioNode { centroid: Vec3::new(i as f32, 0.0, 0.0), mass, volume: 1.0 });
+        nodes.push(ScenarioNode {
+            centroid: Vec3::new(i as f32, 0.0, 0.0),
+            mass,
+            volume: 1.0,
+        });
     }
     for i in 0..n - 1 {
         let (a, b) = (nodes[i as usize].centroid, nodes[(i + 1) as usize].centroid);
-        bonds.push(ScenarioBond { node0: i, node1: i + 1, centroid: (a + b) * 0.5, normal: Vec3::new(1.0, 0.0, 0.0), area: 0.5 });
+        bonds.push(ScenarioBond {
+            node0: i,
+            node1: i + 1,
+            centroid: (a + b) * 0.5,
+            normal: Vec3::new(1.0, 0.0, 0.0),
+            area: 0.5,
+        });
     }
-    ScenarioDesc { nodes, bonds, node_sizes: vec![Vec3::new(0.9, 0.3, 0.3); n as usize], collider_shapes: Vec::new() }
+    ScenarioDesc {
+        nodes,
+        bonds,
+        node_sizes: vec![Vec3::new(0.9, 0.3, 0.3); n as usize],
+        collider_shapes: Vec::new(),
+    }
 }
 
 fn settings() -> SolverSettings {
     // Weak in tension/shear (bending snaps it), strong in compression (axial load does not).
     SolverSettings {
-        compression_elastic_limit: 1.0e5, compression_fatal_limit: 1.0e6,
-        tension_elastic_limit: 0.05, tension_fatal_limit: 0.1,
-        shear_elastic_limit: 0.05, shear_fatal_limit: 0.1,
+        compression_elastic_limit: 1.0e5,
+        compression_fatal_limit: 1.0e6,
+        tension_elastic_limit: 0.05,
+        tension_fatal_limit: 0.1,
+        shear_elastic_limit: 0.05,
+        shear_fatal_limit: 0.1,
         ..SolverSettings::default()
     }
 }
 
 fn run(gravity: Vec3, rotate_body_to: Option<UnitQuaternion<Real>>) -> usize {
     let scenario = cantilever();
-    let policy = FracturePolicy { idle_skip: false, ..FracturePolicy::default() };
+    let policy = FracturePolicy {
+        idle_skip: false,
+        ..FracturePolicy::default()
+    };
     let mut set = DestructibleSet::from_scenario(&scenario, settings(), gravity, policy).unwrap();
     let (mut bodies, mut colliders, mut isl, mut ij, mut mj) = (
-        RigidBodySet::new(), ColliderSet::new(), IslandManager::new(), ImpulseJointSet::new(), MultibodyJointSet::new(),
+        RigidBodySet::new(),
+        ColliderSet::new(),
+        IslandManager::new(),
+        ImpulseJointSet::new(),
+        MultibodyJointSet::new(),
     );
     set.initialize(&mut bodies, &mut colliders);
     let mut fractures = 0usize;
@@ -69,7 +94,9 @@ fn run(gravity: Vec3, rotate_body_to: Option<UnitQuaternion<Real>>) -> usize {
                 }
             }
         }
-        fractures += set.step(&mut bodies, &mut colliders, &mut isl, &mut ij, &mut mj).fractures;
+        fractures += set
+            .step(&mut bodies, &mut colliders, &mut isl, &mut ij, &mut mj)
+            .fractures;
     }
     fractures
 }

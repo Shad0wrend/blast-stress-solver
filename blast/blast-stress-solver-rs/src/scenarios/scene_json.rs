@@ -196,7 +196,12 @@ pub fn load_scenario_str(json: &str) -> Result<LoadedScenario, String> {
         }
     }
 
-    let node_sizes: Vec<Vec3> = pack.scenario.node_sizes.iter().map(|v| (*v).into()).collect();
+    let node_sizes: Vec<Vec3> = pack
+        .scenario
+        .node_sizes
+        .iter()
+        .map(|v| (*v).into())
+        .collect();
 
     let (gravity, material_scale, limits) = match pack.defaults {
         Some(d) => (d.solver.gravity, d.solver.material_scale, d.solver.limits),

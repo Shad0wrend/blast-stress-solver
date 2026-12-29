@@ -141,8 +141,14 @@ mod high_rise {
         let Some(loaded) = load() else { return };
         let m = run(&loaded, 240, None, 0);
         eprintln!("[gravity] {m:?}  bonds={}", loaded.scenario.bonds.len());
-        assert_eq!(m.total_fractures, 0, "building must be stable under gravity");
-        assert_eq!(m.final_actor_count, 1, "building must remain a single connected actor");
+        assert_eq!(
+            m.total_fractures, 0,
+            "building must be stable under gravity"
+        );
+        assert_eq!(
+            m.final_actor_count, 1,
+            "building must remain a single connected actor"
+        );
     }
 
     // Calibrated impact-force levels (Newtons) from the high_rise_sweep response
@@ -171,7 +177,10 @@ mod high_rise {
         let force = Vec3::new(0.0, 0.0, LIGHT_FORCE);
         let m = run(&loaded, 180, Some((node, pos, force)), 6);
         eprintln!("[light/infill] target_node={node} {m:?}");
-        assert!(m.total_fractures > 0, "a light hit should detach some infill");
+        assert!(
+            m.total_fractures > 0,
+            "a light hit should detach some infill"
+        );
         assert_eq!(
             m.skeleton_fractures, 0,
             "a light infill hit must not break any skeleton (column/slab) bond"
@@ -199,7 +208,8 @@ mod high_rise {
         let frac_ratio = m.total_fractures as f32 / total_bonds;
         eprintln!(
             "[heavy/column] target_node={node} {m:?} frac_ratio={:.3} total_bonds={}",
-            frac_ratio, loaded.scenario.bonds.len()
+            frac_ratio,
+            loaded.scenario.bonds.len()
         );
         assert!(m.total_fractures > 0, "a heavy hit should cause damage");
         assert!(
@@ -218,7 +228,9 @@ mod high_rise {
     fn big_infill_hit_does_not_glass_cascade() {
         let Some(loaded) = load() else { return };
         let (lo, hi) = bounds(&loaded);
-        let node = nearest_node(&loaded, Vec3::new(0.0, (lo.y + hi.y) * 0.5, lo.z), |t| t == "infill");
+        let node = nearest_node(&loaded, Vec3::new(0.0, (lo.y + hi.y) * 0.5, lo.z), |t| {
+            t == "infill"
+        });
         let pos = loaded.scenario.nodes[node as usize].centroid;
         // 1e8 N: an order of magnitude above a realistic ball; still must stay local.
         let force = Vec3::new(0.0, 0.0, 1.0e8);
@@ -236,12 +248,20 @@ mod high_rise {
     fn high_rise_is_deterministic() {
         let Some(loaded) = load() else { return };
         let (lo, hi) = bounds(&loaded);
-        let node = nearest_node(&loaded, Vec3::new(0.0, (lo.y + hi.y) * 0.5, lo.z), |t| t == "infill");
+        let node = nearest_node(&loaded, Vec3::new(0.0, (lo.y + hi.y) * 0.5, lo.z), |t| {
+            t == "infill"
+        });
         let pos = loaded.scenario.nodes[node as usize].centroid;
         let force = Vec3::new(0.0, 0.0, 2500.0 * 18.0 / 0.03);
         let m1 = run(&loaded, 120, Some((node, pos, force)), 2);
         let m2 = run(&loaded, 120, Some((node, pos, force)), 2);
-        assert_eq!(m1.total_fractures, m2.total_fractures, "fracture count must be deterministic");
-        assert_eq!(m1.final_actor_count, m2.final_actor_count, "actor count must be deterministic");
+        assert_eq!(
+            m1.total_fractures, m2.total_fractures,
+            "fracture count must be deterministic"
+        );
+        assert_eq!(
+            m1.final_actor_count, m2.final_actor_count,
+            "actor count must be deterministic"
+        );
     }
 }

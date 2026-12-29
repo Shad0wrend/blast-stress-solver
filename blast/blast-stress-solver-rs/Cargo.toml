@@ -1,3 +1,9 @@
+# Aurora patch: own workspace root so host workspaces that depend on this
+# crate by path (AuroraEngine, via git submodule) do not absorb it as a
+# workspace member (which would pull its benches/examples/tests into the
+# host's fmt/clippy/test runs).
+[workspace]
+
 [package]
 name = "blast-stress-solver"
 version = "0.1.1"

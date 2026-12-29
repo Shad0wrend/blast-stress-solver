@@ -33,7 +33,8 @@
 
 #if(NV_WINDOWS_FAMILY || NV_WINRT || NV_X360 || NV_XBOXONE)
 #include <exception>
-#include <typeinfo.h>
+// Aurora patch: modern MSVC ships <typeinfo>, not <typeinfo.h>.
+#include <typeinfo>
 #endif
 #if(NV_APPLE_FAMILY)
 #include <typeinfo>
